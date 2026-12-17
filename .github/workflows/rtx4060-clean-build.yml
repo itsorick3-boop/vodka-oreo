@@ -1,0 +1,66 @@
+name: Clean RTX 4060 portable build
+
+on:
+  push:
+    branches:
+      - oreo/rtx4060-r5-5500-clean
+    paths:
+      - '.github/workflows/rtx4060-clean-build.yml'
+      - '**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rtx4060-clean-build
+  cancel-in-progress: true
+
+jobs:
+  windows-portable:
+    name: Build portable Windows x64 release
+    runs-on: windows-2025
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - name: Check out clean candidate
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install pinned Rust toolchain
+        run: |
+          rustup toolchain install 1.98.1 --profile minimal --component rustfmt --component clippy --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install pnpm
+        run: npm install --global pnpm@11.21.0
+
+      - name: Build and package the unmodified VODKA release configuration
+        run: .\\scripts\\build-release.ps1 -SkipInstaller -TargetDir "$env:RUNNER_TEMP\\vodka-target"
+
+      - name: Verify portable ZIP checksum
+        run: |
+          $line = Get-Content dist/SHA256SUMS.txt | Where-Object { $_ -match 'vodka-win64\\.zip$' }
+          if (-not $line) { throw 'Missing portable ZIP checksum.' }
+          $expected = ($line -split '\\s+')[0]
+          $actual = (Get-FileHash dist/vodka-win64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($expected -ne $actual) { throw "SHA-256 mismatch: expected $expected, got $actual" }
+          Write-Host "Verified SHA-256: $actual"
+
+      - name: Upload portable ZIP and checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: VODKA-RTX4060-R5-5500-clean-portable
+          path: |
+            dist/vodka-win64.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
