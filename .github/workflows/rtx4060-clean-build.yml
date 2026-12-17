@@ -4,9 +4,6 @@ on:
   push:
     branches:
       - oreo/rtx4060-r5-5500-clean
-    paths:
-      - '.github/workflows/rtx4060-clean-build.yml'
-      - '**'
   workflow_dispatch:
 
 permissions:
@@ -44,13 +41,13 @@ jobs:
         run: npm install --global pnpm@11.21.0
 
       - name: Build and package the unmodified VODKA release configuration
-        run: .\\scripts\\build-release.ps1 -SkipInstaller -TargetDir "$env:RUNNER_TEMP\\vodka-target"
+        run: .\scripts\build-release.ps1 -SkipInstaller -TargetDir "$env:RUNNER_TEMP\vodka-target"
 
       - name: Verify portable ZIP checksum
         run: |
-          $line = Get-Content dist/SHA256SUMS.txt | Where-Object { $_ -match 'vodka-win64\\.zip$' }
+          $line = Get-Content dist/SHA256SUMS.txt | Where-Object { $_ -match 'vodka-win64\.zip$' }
           if (-not $line) { throw 'Missing portable ZIP checksum.' }
-          $expected = ($line -split '\\s+')[0]
+          $expected = ($line -split '\s+')[0]
           $actual = (Get-FileHash dist/vodka-win64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($expected -ne $actual) { throw "SHA-256 mismatch: expected $expected, got $actual" }
           Write-Host "Verified SHA-256: $actual"
