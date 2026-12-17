@@ -367,6 +367,17 @@ pub(super) fn build(
     if let Some(bias) = launch.mip_bias {
         child.env("LARP_MIP_BIAS", bias.to_string());
     }
+    // This fork targets an 8 GiB RTX 4060 and prioritizes reducing texture
+    // pop-in while driving. Adaptive mip limits raise the title's per-frame
+    // texture request allowance after consecutive slow frames, but the runtime
+    // disables the scaling whenever VRAM or system-RAM pressure is present.
+    // Respect an explicit user override; default it on only for this build.
+    if kind == Kind::Play {
+        let adaptive_mips = ctx
+            .inherited("LARP_ADAPTIVE_MIP_LIMITS")
+            .unwrap_or(std::ffi::OsStr::new("1"));
+        child.env("LARP_ADAPTIVE_MIP_LIMITS", adaptive_mips);
+    }
     // GPU crash diagnostics: the engine's device-removed data (DRED) switch,
     // set only when on. Not managed: a `LARP_D3D12_DRED` a user set by hand
     // is a diagnostic override and still reaches the game with this off.
