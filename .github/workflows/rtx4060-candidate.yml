@@ -40,6 +40,9 @@ jobs:
       - name: Install pnpm
         run: npm install --global pnpm@11.21.0
 
+      - name: Test the texture mip retention limit
+        run: cargo test --locked --lib -p larp-gpu the_mip_ceiling_scales_with_the_target_and_honours_explicit_limits
+
       - name: Build and package portable VODKA
         run: .\scripts\build-release.ps1 -SkipInstaller -TargetDir "$env:RUNNER_TEMP\vodka-target"
 
