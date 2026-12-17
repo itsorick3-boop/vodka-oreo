@@ -18,7 +18,7 @@ concurrency:
 jobs:
   check:
     runs-on: windows-2025
-    timeout-minutes: 45
+    timeout-minutes: 90
     defaults:
       run:
         shell: powershell
@@ -37,3 +37,14 @@ jobs:
         run: npm install --global pnpm@11.21.0
       - name: Check runtime and launcher
         run: .\scripts\check.ps1
+      - name: Build portable Windows candidate
+        run: .\scripts\build-release.ps1 -SkipInstaller -TargetDir "$env:RUNNER_TEMP\\vodka-release-target"
+      - name: Upload portable candidate and checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: VODKA-RTX4060-R5-5500-portable
+          path: |
+            dist/vodka-win64.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
